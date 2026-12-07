@@ -30,7 +30,7 @@ void AScentZone::HandleBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherA
 
 	if (UScentSubsystem* Subsystem = GetGameInstance()->GetSubsystem<UScentSubsystem>())
 	{
-		Subsystem->EnterZone(ScentChannel);
+		Subsystem->EnterZone(this);
 	}
 }
 
@@ -45,6 +45,6 @@ void AScentZone::HandleEnd(UPrimitiveComponent* OverlappedComp, AActor* OtherAct
 
 	if (UScentSubsystem* Subsystem = GetGameInstance()->GetSubsystem<UScentSubsystem>())
 	{
-		Subsystem->ExitZone(ScentChannel);
+		Subsystem->ExitZone(this);
 	}
 }

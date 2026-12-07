@@ -6,6 +6,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
 #include "InputAction.h"
+#include "InputCoreTypes.h"
 
 // Sets default values
 AFPCharacter::AFPCharacter()
@@ -28,6 +29,8 @@ void AFPCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
+	WalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
+
 	if (APlayerController* PC = Cast<APlayerController>(GetController())) 
 	{
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer())) 
@@ -41,6 +44,9 @@ void AFPCharacter::BeginPlay()
 void AFPCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
+
+	PlayerInputComponent->BindKey(EKeys::LeftShift, IE_Pressed, this, &AFPCharacter::StartSprinting);
+	PlayerInputComponent->BindKey(EKeys::LeftShift, IE_Released, this, &AFPCharacter::StopSprinting);
 
 	if (UEnhancedInputComponent* EIC = Cast<UEnhancedInputComponent>(PlayerInputComponent)) {
 		EIC->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AFPCharacter::Move);
@@ -62,5 +68,17 @@ void AFPCharacter::Look(const FInputActionValue& Value)
 	const FVector2D Axis = Value.Get<FVector2D>();
 	AddControllerYawInput(Axis.X);
 	AddControllerPitchInput(-Axis.Y);
+}
+
+void AFPCharacter::StartSprinting()
+{
+	UE_LOG(LogTemp, Warning, TEXT("Left Shift pressed: sprinting at %f"), SprintSpeed);
+	GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+}
+
+void AFPCharacter::StopSprinting()
+{
+	UE_LOG(LogTemp, Warning, TEXT("Left Shift released: returning to walk speed %f"), WalkSpeed);
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 

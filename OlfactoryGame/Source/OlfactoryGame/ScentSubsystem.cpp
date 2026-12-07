@@ -1,52 +1,93 @@
 #include "ScentSubsystem.h"
+#include "ScentZone.h"
 
-void UScentSubsystem::EnterZone(int32 Channel)
+void UScentSubsystem::EnterZone(AScentZone* Zone)
 {
-	int32& Count = ZoneCounts.FindOrAdd(Channel);
-	Count++;
-
-	if (Count == 1)
-	{
-		OnScentCommand.Broadcast(FString::Printf(TEXT("on:%d\n"), Channel));
-	}
-}
-
-void UScentSubsystem::ExitZone(int32 Channel)
-{
-	int32* Count = ZoneCounts.Find(Channel);
-	if (!Count)
+	if (!Zone)
 	{
 		return;
 	}
 
-	(*Count)--;
-
-	if (*Count <= 0)
+	for (FActiveZone& ActiveZone : ActiveZones)
 	{
-		ZoneCounts.Remove(Channel);
-		OnScentCommand.Broadcast(FString::Printf(TEXT("off:%d\n"), Channel));
+		if (ActiveZone.Zone.Get() == Zone)
+		{
+			ActiveZone.OverlapCount++;
+			return;
+		}
+	}
+
+	FActiveZone& ActiveZone = ActiveZones.AddDefaulted_GetRef();
+	ActiveZone.Zone = Zone;
+	ActiveZone.OverlapCount = 1;
+	UpdateActiveScent();
+}
+
+void UScentSubsystem::ExitZone(AScentZone* Zone)
+{
+	if (!Zone)
+	{
+		return;
+	}
+
+	for (int32 Index = 0; Index < ActiveZones.Num(); Index++)
+	{
+		FActiveZone& ActiveZone = ActiveZones[Index];
+		if (ActiveZone.Zone.Get() == Zone)
+		{
+			ActiveZone.OverlapCount--;
+			if (ActiveZone.OverlapCount <= 0)
+			{
+				ActiveZones.RemoveAt(Index);
+				UpdateActiveScent();
+			}
+			return;
+		}
 	}
 }
 
 void UScentSubsystem::StopAll()
 {
-	TArray<int32> Channels;
-	ZoneCounts.GetKeys(Channels);
-	ZoneCounts.Empty();
-
-	for (const int32 Channel : Channels)
-	{
-		OnScentCommand.Broadcast(FString::Printf(TEXT("off:%d\n"), Channel));
-	}
+	ActiveZones.Empty();
+	UpdateActiveScent();
 }
 
 void UScentSubsystem::ResendActive()
 {
-	TArray<int32> Channels;
-	ZoneCounts.GetKeys(Channels);
-
-	for (const int32 Channel : Channels)
+	if (ActiveChannel != INDEX_NONE)
 	{
-		OnScentCommand.Broadcast(FString::Printf(TEXT("on:%d\n"), Channel));
+		OnScentCommand.Broadcast(FString::Printf(TEXT("on:%d\n"), ActiveChannel));
+	}
+}
+
+void UScentSubsystem::UpdateActiveScent()
+{
+	for (int32 Index = ActiveZones.Num() - 1; Index >= 0; Index--)
+	{
+		if (!ActiveZones[Index].Zone.IsValid())
+		{
+			ActiveZones.RemoveAt(Index);
+		}
+	}
+
+	const int32 NewChannel = ActiveZones.Num() == 0
+		? INDEX_NONE
+		: ActiveZones.Last().Zone->ScentChannel;
+
+	if (NewChannel == ActiveChannel)
+	{
+		return;
+	}
+
+	if (ActiveChannel != INDEX_NONE)
+	{
+		OnScentCommand.Broadcast(FString::Printf(TEXT("off:%d\n"), ActiveChannel));
+	}
+
+	ActiveChannel = NewChannel;
+
+	if (ActiveChannel != INDEX_NONE)
+	{
+		OnScentCommand.Broadcast(FString::Printf(TEXT("on:%d\n"), ActiveChannel));
 	}
 }
