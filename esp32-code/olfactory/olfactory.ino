@@ -40,9 +40,13 @@ void loop() {
     }
     if (action == "on") {
       activateScent(scentPins[scent]);
+      Serial.println(scent + 1);
+      Serial.println("on");
     }
     else if (action == "off") {
       deactivateScent(scentPins[scent]);
+      Serial.println(scent + 1);
+      Serial.println("off");
     }
     else {
       Serial.println("Invalid action. Please use 'on' or 'off'.");
