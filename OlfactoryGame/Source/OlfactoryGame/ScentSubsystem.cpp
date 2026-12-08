@@ -20,6 +20,7 @@ void UScentSubsystem::EnterZone(AScentZone* Zone)
 	FActiveZone& ActiveZone = ActiveZones.AddDefaulted_GetRef();
 	ActiveZone.Zone = Zone;
 	ActiveZone.OverlapCount = 1;
+	UE_LOG(LogTemp, Warning, TEXT("Scent zone entered: channel %d"), Zone->ScentChannel);
 	UpdateActiveScent();
 }
 
@@ -81,6 +82,8 @@ void UScentSubsystem::UpdateActiveScent()
 
 	if (ActiveChannel != INDEX_NONE)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("Broadcasting scent off:%d (listener bound: %s)"),
+			ActiveChannel, OnScentCommand.IsBound() ? TEXT("yes") : TEXT("no"));
 		OnScentCommand.Broadcast(FString::Printf(TEXT("off:%d\n"), ActiveChannel));
 	}
 
@@ -88,6 +91,8 @@ void UScentSubsystem::UpdateActiveScent()
 
 	if (ActiveChannel != INDEX_NONE)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("Broadcasting scent on:%d (listener bound: %s)"),
+			ActiveChannel, OnScentCommand.IsBound() ? TEXT("yes") : TEXT("no"));
 		OnScentCommand.Broadcast(FString::Printf(TEXT("on:%d\n"), ActiveChannel));
 	}
 }

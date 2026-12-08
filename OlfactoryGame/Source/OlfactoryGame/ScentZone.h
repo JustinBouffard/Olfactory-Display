@@ -5,6 +5,7 @@
 #include "ScentZone.generated.h"
 
 class UBoxComponent;
+class APawn;
 
 UCLASS()
 class OLFACTORYGAME_API AScentZone : public AActor
@@ -20,6 +21,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "1", ClampMax = "4"))
 	int32 ScentChannel = 1;
 
+	void RegisterPlayerPawnIfOverlapping(APawn* Pawn);
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -28,4 +31,7 @@ protected:
 
 	UFUNCTION()
 	void HandleEnd(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 BodyIndex);
+
+private:
+	TSet<TWeakObjectPtr<APawn>> PlayerPawnsInside;
 };

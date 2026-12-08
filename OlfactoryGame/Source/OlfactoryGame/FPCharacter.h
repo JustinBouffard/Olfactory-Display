@@ -17,6 +17,8 @@ class OLFACTORYGAME_API AFPCharacter : public ACharacter
 public:
 	AFPCharacter();
 
+	virtual void PossessedBy(AController* NewController) override;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;

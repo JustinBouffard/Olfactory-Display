@@ -7,6 +7,8 @@
 #include "InputMappingContext.h"
 #include "InputAction.h"
 #include "InputCoreTypes.h"
+#include "EngineUtils.h"
+#include "ScentZone.h"
 
 // Sets default values
 AFPCharacter::AFPCharacter()
@@ -22,6 +24,24 @@ AFPCharacter::AFPCharacter()
 
 	GetCharacterMovement()->MaxWalkSpeed = 400.f;
 	GetCharacterMovement()->JumpZVelocity = 500.f;
+}
+
+void AFPCharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+
+	if (!IsPlayerControlled())
+	{
+		return;
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		for (TActorIterator<AScentZone> ZoneIt(World); ZoneIt; ++ZoneIt)
+		{
+			ZoneIt->RegisterPlayerPawnIfOverlapping(this);
+		}
+	}
 }
 
 // Called when the game starts or when spawned

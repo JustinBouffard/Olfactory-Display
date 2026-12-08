@@ -17,34 +17,56 @@ void AScentZone::BeginPlay()
 	Super::BeginPlay();
 	Box->OnComponentBeginOverlap.AddDynamic(this, &AScentZone::HandleBegin);
 	Box->OnComponentEndOverlap.AddDynamic(this, &AScentZone::HandleEnd);
+	Box->UpdateOverlaps();
 }
 
-void AScentZone::HandleBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp,
-	int32 BodyIndex, bool bFromSweep, const FHitResult& Hit)
+void AScentZone::RegisterPlayerPawnIfOverlapping(APawn* Pawn)
 {
-	const APawn* Pawn = Cast<APawn>(OtherActor);
-	if (!Pawn || !Pawn->IsPlayerControlled())
+	if (!Pawn || !Pawn->IsPlayerControlled() || !Box->IsOverlappingActor(Pawn))
 	{
 		return;
 	}
 
+	const TWeakObjectPtr<APawn> WeakPawn(Pawn);
+	if (PlayerPawnsInside.Contains(WeakPawn))
+	{
+		return;
+	}
+
+	PlayerPawnsInside.Add(WeakPawn);
 	if (UScentSubsystem* Subsystem = GetGameInstance()->GetSubsystem<UScentSubsystem>())
 	{
 		Subsystem->EnterZone(this);
 	}
 }
 
-void AScentZone::HandleEnd(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, 
-	int32 BodyIndex)
+void AScentZone::HandleBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp,
+	int32 BodyIndex, bool bFromSweep, const FHitResult& Hit)
 {
-	const APawn* Pawn = Cast<APawn>(OtherActor);
-	if (!Pawn || !Pawn->IsPlayerControlled())
+	APawn* Pawn = Cast<APawn>(OtherActor);
+	if (!Pawn)
 	{
 		return;
 	}
 
-	if (UScentSubsystem* Subsystem = GetGameInstance()->GetSubsystem<UScentSubsystem>())
+	RegisterPlayerPawnIfOverlapping(Pawn);
+}
+
+void AScentZone::HandleEnd(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, 
+	int32 BodyIndex)
+{
+	APawn* Pawn = Cast<APawn>(OtherActor);
+	if (!Pawn || Box->IsOverlappingActor(Pawn))
 	{
-		Subsystem->ExitZone(this);
+		return;
+	}
+
+	const TWeakObjectPtr<APawn> WeakPawn(Pawn);
+	if (PlayerPawnsInside.Remove(WeakPawn) > 0)
+	{
+		if (UScentSubsystem* Subsystem = GetGameInstance()->GetSubsystem<UScentSubsystem>())
+		{
+			Subsystem->ExitZone(this);
+		}
 	}
 }
